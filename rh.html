@@ -77,6 +77,10 @@
 
     <form class="main" id="form-demande" novalidate>
       <h2>Nouvelle demande</h2>
+      <a href="rattrapages.html" class="info" style="text-decoration:none;">
+        <span class="info-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>
+        <span><strong>Absence à rattraper ?</strong> Un créneau manqué que vous rattrapez se déclare dans l'espace « Absences à rattraper », validé par Manon. Rien n'est décompté de vos congés. <strong>Déclarez-la ici →</strong></span></span>
+      </a>
       <div class="chips" role="group" aria-label="Type de demande" id="chips-type"></div>
 
       <div class="info hidden" id="info-arret">
@@ -274,7 +278,7 @@ async function charger() {
   if (salarie.type_contrat === 'intermittent') {
     document.getElementById('solde').textContent = '0';
     document.getElementById('solde-titre').textContent = 'Contrat intermittent';
-    document.getElementById('solde-info').textContent = 'Congés payés réglés chaque mois sur votre bulletin. Absence sur une période travaillée : « Absence exceptionnelle » (rattrapée si possible, sinon non payée).';
+    document.getElementById('solde-info').textContent = 'Congés payés réglés chaque mois sur votre bulletin. Absence sur une période travaillée : à déclarer dans « Absences à rattraper » (lien ci-dessous), rattrapée sous 3 mois, sinon non payée.';
     ring.style.background = '#eef0f4';
   } else {
     const reste = soldeRestant(salarie, demandes), base = Math.max(Number(salarie.solde_conges_jours) || 0, reste, 1);
