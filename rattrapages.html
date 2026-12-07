@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1a2e5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ALSL Rattrapages">
+<title>ALSL — Absences à rattraper</title>
+<link rel="manifest" href="rh-manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rh-app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  .st-rattraper{background:var(--blue-pale);color:#17406e;}
+  .st-rattrapee{background:var(--green-pale);color:var(--green-text);}
+  .st-nonpayee{background:var(--red-pale);color:var(--red);}
+  .card-ico.r{background:var(--blue-pale);}
+  .card-ico.r svg{stroke:var(--blue);}
+  .bientot{color:var(--red);font-weight:700;}
+  .zone-rattrap{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:14px;padding:10px;margin-top:6px;}
+  .zone-rattrap .field{height:42px;font-size:15px;}
+  .compteur{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:0 6px;margin-left:4px;}
+  .tab{position:relative;}
+  .tab .compteur{position:absolute;top:2px;right:calc(50% - 30px);margin:0;}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .stat{background:#fff;border-radius:16px;padding:12px;text-align:center;}
+  .stat b{display:block;font-family:'Sora',sans-serif;font-size:20px;color:var(--navy);}
+  .stat span{font-size:11px;color:var(--muted);}
+  .filters.clair .filter{border-color:var(--line);color:var(--text);background:#fff;}
+  .filters.clair .filter[aria-pressed="true"]{border-color:var(--navy);background:var(--navy);color:#fff;}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .mini.ok{color:var(--green-text);border-color:var(--green-text);}
+</style>
+</head>
+<body>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<div class="app">
+
+  <!-- Connexion -->
+  <section id="ecran-connexion">
+    <header class="head">
+      <div class="head-id">
+        <img src="logo-alsl.jpg" alt="Logo ALSL">
+        <div><h1>Absences à rattraper</h1><div class="sub">ALSL — espace salariés et responsable technique</div></div>
+      </div>
+    </header>
+    <div class="login">
+      <div class="panel">
+        <p>Saisissez votre adresse e-mail. Vous recevrez un lien de connexion, sans mot de passe à retenir.</p>
+        <label class="label">Adresse e-mail
+          <input type="email" class="field" id="email" placeholder="prenom.nom@exemple.fr" autocomplete="email" inputmode="email">
+        </label>
+        <button type="button" class="cta navy" id="btn-lien">Recevoir mon lien de connexion</button>
+      </div>
+      <p class="note">Ouvrez le lien reçu sur le même téléphone, puis ajoutez cette page à l'écran d'accueil.</p>
+    </div>
+  </section>
+
+  <section class="hidden" id="ecran-inconnu">
+    <header class="head"><div class="head-row"><div class="head-id"><img src="logo-alsl.jpg" alt="Logo ALSL"><div><h1>Absences à rattraper</h1></div></div>
+      <button type="button" class="icon-btn" aria-label="Se déconnecter" onclick="deconnexion()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div></header>
+    <div class="login"><div class="warn" id="inconnu-txt"></div></div>
+  </section>
+
+  <!-- Déclarer (salariée) -->
+  <section class="hidden" id="vue-declarer">
+    <header class="head">
+      <div class="head-row">
+        <div class="head-id"><img src="logo-alsl.jpg" alt="Logo ALSL"><div><h1 id="bonjour">Bonjour</h1><div class="sub">Déclarer une absence à rattraper</div></div></div>
+        <button type="button" class="icon-btn" aria-label="Se déconnecter" onclick="deconnexion()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </header>
+    <form class="main" id="form-declarer" novalidate>
+      <div class="info"><div class="info-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Pour une absence ponctuelle que vous rattrapez : rien n'est décompté de vos congés. <strong>Manon</strong> valide et note le rattrapage. Sans rattrapage dans le délai (<span id="delai-txt">3 mois</span>), les heures passent en non payées. N'indiquez jamais de motif médical.</span></div></div>
+      <div class="grid2">
+        <label class="label">Date de l'absence<input type="date" class="field" id="d-date" required></label>
+        <label class="label">Heures d'absence<input type="number" class="field" id="d-heures" min="0.25" max="12" step="0.25" inputmode="decimal" placeholder="ex. 2" required></label>
+      </div>
+      <label class="label">Créneau / groupe concerné<input type="text" class="field" id="d-creneau" maxlength="120" placeholder="ex. mercredi 14h-16h, Poussines"></label>
+      <label class="label">Rattrapage prévu<input type="text" class="field" id="d-prevu" maxlength="160" placeholder="ex. samedi 13/12 matin, stage de Noël"></label>
+      <label class="label">Commentaire (facultatif)<textarea class="field" id="d-comm" rows="2" maxlength="300" placeholder="Remplacement prévu…"></textarea></label>
+      <button type="submit" class="cta" id="btn-declarer">Envoyer à Manon</button>
+    </form>
+  </section>
+
+  <!-- À traiter (responsable technique / présidence) -->
+  <section class="hidden" id="vue-traiter">
+    <header class="head">
+      <div class="head-row">
+        <div class="head-id"><img src="logo-alsl.jpg" alt="Logo ALSL"><div><h1>À traiter</h1><div class="sub" id="sub-traiter">Validations et rattrapages</div></div></div>
+        <button type="button" class="icon-btn" aria-label="Se déconnecter" onclick="deconnexion()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </header>
+    <div class="main">
+      <h2 class="sec-titre">À valider</h2>
+      <div id="liste-valider" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <h2 class="sec-titre">À rattraper</h2>
+      <div id="liste-rattraper" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- Suivi -->
+  <section class="hidden" id="vue-suivi">
+    <header class="head">
+      <div class="head-row">
+        <div><h1>Suivi</h1><div class="sub" id="sub-suivi">Toutes les absences à rattraper</div></div>
+        <button type="button" class="icon-btn" aria-label="Se déconnecter" onclick="deconnexion()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </header>
+    <div class="main">
+      <div class="stats" id="stats"></div>
+      <div class="filters clair" id="filtres" role="group" aria-label="Filtrer"></div>
+      <div id="liste-suivi" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div class="panel hidden" id="panel-delai">
+        <strong>Délai de rattrapage</strong>
+        <span class="note">Compté à partir de la date d'absence, avec au moins 1 mois laissé après la validation. Ne s'applique qu'aux absences validées après le changement.</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" class="field" id="delai" min="1" max="12" style="width:90px;"> <span>mois</span>
+          <button type="button" class="pill-btn" onclick="changerDelai()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reprise / saisie pour une salariée -->
+  <section class="hidden" id="vue-reprise">
+    <header class="head">
+      <div class="head-row">
+        <div><h1>Saisir pour une salariée</h1><div class="sub">Reprise du listing kDrive ou absence signalée de vive voix</div></div>
+      </div>
+    </header>
+    <form class="main" id="form-reprise" novalidate>
+      <div class="info"><div class="info-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>L'absence saisie ici est validée d'office. Cochez « déjà rattrapée » si c'est fait. Vos propres absences se déclarent dans l'onglet « Déclarer » : elles sont validées par la présidente.</span></div></div>
+      <label class="label">Salariée<select class="field select" id="r-salarie" required></select></label>
+      <div class="grid2">
+        <label class="label">Date de l'absence<input type="date" class="field" id="r-date" required></label>
+        <label class="label">Heures<input type="number" class="field" id="r-heures" min="0.25" max="12" step="0.25" inputmode="decimal" required></label>
+      </div>
+      <label class="label">Créneau / groupe<input type="text" class="field" id="r-creneau" maxlength="120"></label>
+      <label class="label">Rattrapage prévu<input type="text" class="field" id="r-prevu" maxlength="160"></label>
+      <label class="check"><input type="checkbox" id="r-fait"> Déjà rattrapée</label>
+      <div class="grid2 hidden" id="r-zone-fait">
+        <label class="label">Rattrapée le<input type="date" class="field" id="r-date-fait"></label>
+        <label class="label">Comment<input type="text" class="field" id="r-detail" maxlength="160" placeholder="ex. stage du 20/12"></label>
+      </div>
+      <label class="label">Commentaire (facultatif)<input type="text" class="field" id="r-comm" maxlength="300"></label>
+      <button type="submit" class="cta navy" id="btn-reprise">Enregistrer</button>
+      <p class="note" id="r-compte"></p>
+    </form>
+  </section>
+
+  <nav class="tabbar hidden" id="tabbar" aria-label="Navigation principale"><div class="tabbar-in" id="tabbar-in"></div></nav>
+</div>
+
+<script src="rh-commun.js"></script>
+<script>
+let role = null, absences = [], filtre = 'toutes', vueCourante = null, nbRepris = 0;
+
+const ST = {
+  en_attente: ['st-attente', 'En attente'], a_rattraper: ['st-rattraper', 'À rattraper'],
+  rattrapee: ['st-rattrapee', 'Rattrapée'], non_payee: ['st-nonpayee', 'Non payée'],
+  refusee: ['st-refusee', 'Refusée'], annulee: ['st-annulee', 'Annulée']
+};
+const ICO = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.5 15a9 9 0 1 1-2.1-9.4L23 10"/></svg>';
+const SVG = {
+  declarer: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  traiter: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  suivi: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  reprise: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
+};
+const LIB = { declarer: 'Déclarer', traiter: 'À traiter', suivi: 'Suivi', reprise: 'Saisir' };
+const h = n => `${Number(n).toLocaleString('fr-FR')} h`;
+const auj = () => new Date().toISOString().slice(0, 10);
+const joursAvant = d => Math.round((new Date(d + 'T12:00:00') - new Date(auj() + 'T12:00:00')) / 864e5);
+
+// ---------- Connexion ----------
+document.getElementById('btn-lien').onclick = async () => {
+  const email = document.getElementById('email').value.trim();
+  if (!email) return toast('Saisissez votre adresse e-mail.', 'error');
+  const b = document.getElementById('btn-lien'); b.disabled = true;
+  if (!(await envoyerLienConnexion(email))) b.disabled = false;
+};
+
+let demarre = false;
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || demarre) return;
+  demarre = true;
+  document.getElementById('ecran-connexion').classList.add('hidden');
+  const { data, error } = await sb.rpc('mon_role_rattrapage');
+  role = data;
+  if (error || !role || (!role.salarie_id && !role.bureau)) {
+    document.getElementById('inconnu-txt').textContent =
+      `L'adresse ${session.user.email} n'a pas accès à cet espace. Contactez la présidente.`;
+    document.getElementById('ecran-inconnu').classList.remove('hidden');
+    return;
+  }
+  const traite = role.resp_technique || role.presidence;
+  if (traite) sb.rpc('appliquer_echeances_rattrapage').then(() => {});
+  document.getElementById('bonjour').textContent = `Bonjour ${role.prenom || ''}`;
+  document.getElementById('delai-txt').textContent = `${role.echeance_mois} mois`;
+  document.getElementById('delai').value = role.echeance_mois;
+  document.getElementById('panel-delai').classList.toggle('hidden', !role.presidence);
+  if (!role.bureau && !role.resp_technique) document.getElementById('sub-suivi').textContent = 'Mes absences à rattraper';
+  if (role.presidence && !role.resp_technique) document.getElementById('sub-traiter').textContent = 'Absences de la responsable technique';
+
+  const vues = [];
+  if (role.salarie_id) vues.push('declarer');
+  if (traite) vues.push('traiter');
+  vues.push('suivi');
+  if (traite) vues.push('reprise');
+  document.getElementById('tabbar-in').className = 'tabbar-in c' + vues.length;
+  document.getElementById('tabbar-in').innerHTML = vues.map(v =>
+    `<button type="button" class="tab" data-vue="${v}"><span class="pastille"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[v]}</svg></span>${LIB[v]}${v === 'traiter' ? '<span class="compteur hidden" id="cpt"></span>' : ''}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => montrer(t.dataset.vue)));
+  document.getElementById('tabbar').classList.remove('hidden');
+
+  if (traite) {
+    const { data: sal } = await sb.rpc('salaries_rattrapage');
+    document.getElementById('r-salarie').innerHTML = '<option value="">Choisir…</option>' +
+      (sal || []).filter(s => s.id !== role.salarie_id).map(s => `<option value="${s.id}">${esc(s.prenom)} ${esc(s.nom)}</option>`).join('');
+  }
+  await charger();
+  const hsh = location.hash.slice(1);
+  montrer(vues.includes(hsh) ? hsh : (traite ? 'traiter' : vues[0]));
+}
+
+function montrer(vue) {
+  vueCourante = vue;
+  ['declarer', 'traiter', 'suivi', 'reprise'].forEach(v => document.getElementById('vue-' + v).classList.toggle('hidden', v !== vue));
+  document.querySelectorAll('.tab').forEach(t => t.dataset.vue === vue ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'));
+  window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#' + vue); } catch (e) {}
+}
+
+// ---------- Données ----------
+async function charger() {
+  const { data, error } = await sb.rpc('liste_absences_rattrapage');
+  if (error) return toast('Erreur de chargement : ' + error.message, 'error');
+  absences = data || [];
+  rendreTraiter(); rendreSuivi();
+}
+
+function carte(a, avecNom, actions = '') {
+  const [cls, lib] = ST[a.statut] || ['st-annulee', a.statut];
+  const lignes = [];
+  lignes.push(`<span class="card-s">${fmtDate(a.date_absence)} · ${h(a.heures)}${a.creneau ? ' · ' + esc(a.creneau) : ''}</span>`);
+  if (a.rattrapage_prevu && a.statut !== 'rattrapee') lignes.push(`<span class="card-s">Rattrapage prévu : ${esc(a.rattrapage_prevu)}</span>`);
+  if (a.statut === 'a_rattraper' && a.echeance) {
+    const j = joursAvant(a.echeance);
+    lignes.push(`<span class="card-s${j <= 15 ? ' bientot' : ''}">À rattraper avant le ${fmtDate(a.echeance)}${j <= 15 ? ` (${j < 0 ? 'dépassée' : j + ' j'})` : ''}</span>`);
+  }
+  if (a.statut === 'rattrapee') lignes.push(`<span class="card-s">Rattrapée le ${fmtDate(a.date_rattrapage)}${a.rattrapage_detail ? ' · ' + esc(a.rattrapage_detail) : ''}</span>`);
+  if (a.statut === 'non_payee') lignes.push('<span class="card-s">Heures transmises en non payées pour la paie</span>');
+  if (a.commentaire) lignes.push(`<span class="card-s">${esc(a.commentaire)}</span>`);
+  if (a.reponse) lignes.push(`<span class="card-rep">Réponse : « ${esc(a.reponse)} »</span>`);
+  if (a.reprise) lignes.push('<span class="card-s" style="font-weight:600;color:#1a2e5a;">Saisie par la responsable</span>');
+  return `<article class="card${['annulee', 'refusee'].includes(a.statut) ? ' off' : ''}" id="c-${a.id}">
+    <div class="card-ico r">${ICO}</div>
+    <div class="card-body">
+      <div class="card-top"><span class="card-t">${avecNom ? esc(a.prenom) + ' ' + esc((a.nom || '').charAt(0)) + '.' : 'Absence à rattraper'}</span><span class="statut ${cls}">${lib}</span></div>
+      ${lignes.join('')}
+      ${actions ? `<div class="card-foot"><span class="card-date">Déclarée le ${fmtDate(a.created_at.slice(0, 10))}</span><span class="actions">${actions}</span></div>` : ''}
+    </div></article>`;
+}
+
+function rendreTraiter() {
+  const aValider = absences.filter(a => a.peut_traiter && a.statut === 'en_attente');
+  const aRattraper = absences.filter(a => a.peut_traiter && a.statut === 'a_rattraper').sort((x, y) => (x.echeance || '').localeCompare(y.echeance || ''));
+  document.getElementById('liste-valider').innerHTML = aValider.length ? aValider.map(a => carte(a, true,
+    `<button type="button" class="mini ok" onclick="traiter('${a.id}','valider')">Valider</button><button type="button" class="mini danger" onclick="traiter('${a.id}','refuser')">Refuser</button>`)).join('')
+    : '<div class="empty">Aucune absence à valider.</div>';
+  document.getElementById('liste-rattraper').innerHTML = aRattraper.length ? aRattraper.map(a => carte(a, true,
+    `<button type="button" class="mini blue" onclick="ouvrirRattrap('${a.id}')">Rattrapée</button><button type="button" class="mini danger" onclick="annuler('${a.id}', true)">Annuler</button>`)).join('')
+    : '<div class="empty">Aucune absence en attente de rattrapage.</div>';
+  const cpt = document.getElementById('cpt');
+  if (cpt) { cpt.textContent = aValider.length; cpt.classList.toggle('hidden', !aValider.length); }
+}
+
+function rendreSuivi() {
+  const voitTout = role.bureau || role.resp_technique;
+  const n = s => absences.filter(a => a.statut === s).length;
+  document.getElementById('stats').innerHTML =
+    `<div class="stat"><b>${n('a_rattraper') + n('en_attente')}</b><span>en cours</span></div>
+     <div class="stat"><b>${n('rattrapee')}</b><span>rattrapées</span></div>
+     <div class="stat"><b>${n('non_payee')}</b><span>non payées</span></div>`;
+  const f = [['toutes', 'Toutes'], ['en_attente', 'En attente'], ['a_rattraper', 'À rattraper'], ['rattrapee', 'Rattrapées'], ['non_payee', 'Non payées']];
+  document.getElementById('filtres').innerHTML = f.map(([v, l]) =>
+    `<button type="button" class="filter" aria-pressed="${v === filtre}" onclick="filtrer('${v}')">${l}</button>`).join('');
+  const liste = absences.filter(a => filtre === 'toutes' || a.statut === filtre);
+  document.getElementById('liste-suivi').innerHTML = liste.length ? liste.map(a => {
+    const mienne = a.salarie_id === role.salarie_id;
+    const act = mienne && a.statut === 'en_attente' ? `<button type="button" class="mini danger" onclick="annuler('${a.id}')">Annuler</button>` : ' ';
+    return carte(a, voitTout && !mienne, act);
+  }).join('') : '<div class="empty">Aucune absence dans ce filtre.</div>';
+}
+function filtrer(v) { filtre = v; rendreSuivi(); }
+
+// ---------- Actions ----------
+async function traiter(id, decision) {
+  let reponse = null;
+  if (decision === 'refuser') { reponse = prompt('Motif du refus (visible par la salariée) :'); if (reponse === null) return; }
+  const { error } = await sb.rpc('traiter_absence_rattrapage', { p_id: id, p_decision: decision, p_reponse: reponse });
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  toast(decision === 'valider' ? 'Absence validée : à rattraper.' : 'Absence refusée.');
+  charger();
+}
+function ouvrirRattrap(id) {
+  const c = document.querySelector(`#c-${id} .card-body`);
+  if (c.querySelector('.zone-rattrap')) return;
+  c.insertAdjacentHTML('beforeend', `<div class="zone-rattrap">
+    <label class="label">Rattrapée le<input type="date" class="field" id="rd-${id}" value="${auj()}" max="${auj()}"></label>
+    <label class="label">Comment (facultatif)<input type="text" class="field" id="rx-${id}" maxlength="160" placeholder="ex. stage du 20/12"></label>
+    <button type="button" class="cta navy" style="height:44px;" onclick="confirmerRattrap('${id}')">Confirmer le rattrapage</button></div>`);
+}
+async function confirmerRattrap(id) {
+  const d = document.getElementById('rd-' + id).value;
+  if (!d) return toast('Indiquez la date du rattrapage.', 'error');
+  const { error } = await sb.rpc('marquer_absence_rattrapee', { p_id: id, p_date: d, p_detail: document.getElementById('rx-' + id).value });
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  toast('Rattrapage enregistré.');
+  charger();
+}
+async function annuler(id, parResponsable) {
+  if (!confirm(parResponsable ? 'Annuler cette absence (saisie en erreur) ?' : 'Annuler cette demande ?')) return;
+  const { error } = await sb.rpc('annuler_absence_rattrapage', { p_id: id });
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  toast('Absence annulée.');
+  charger();
+}
+async function changerDelai() {
+  const m = Number(document.getElementById('delai').value);
+  const { error } = await sb.rpc('definir_echeance_rattrapage', { p_mois: m });
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  role.echeance_mois = m;
+  document.getElementById('delai-txt').textContent = `${m} mois`;
+  toast(`Délai enregistré : ${m} mois.`);
+}
+
+document.getElementById('form-declarer').addEventListener('submit', async e => {
+  e.preventDefault();
+  const date = document.getElementById('d-date').value, heures = Number(document.getElementById('d-heures').value);
+  if (!date || !(heures > 0)) return toast('Indiquez la date et le nombre d\'heures.', 'error');
+  const b = document.getElementById('btn-declarer'); b.disabled = true;
+  const { error } = await sb.rpc('declarer_absence_rattrapage', { p_date: date, p_heures: heures,
+    p_creneau: document.getElementById('d-creneau').value, p_prevu: document.getElementById('d-prevu').value,
+    p_commentaire: document.getElementById('d-comm').value });
+  b.disabled = false;
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  toast(role.resp_technique ? 'Envoyée à la présidente pour validation.' : 'Envoyée à Manon.');
+  e.target.reset();
+  await charger();
+  montrer('suivi');
+});
+
+document.getElementById('r-fait').addEventListener('change', e => {
+  document.getElementById('r-zone-fait').classList.toggle('hidden', !e.target.checked);
+  if (e.target.checked && !document.getElementById('r-date-fait').value) document.getElementById('r-date-fait').value = auj();
+});
+document.getElementById('form-reprise').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sal = document.getElementById('r-salarie').value, date = document.getElementById('r-date').value;
+  const heures = Number(document.getElementById('r-heures').value), fait = document.getElementById('r-fait').checked;
+  if (!sal || !date || !(heures > 0)) return toast('Salariée, date et heures obligatoires.', 'error');
+  const dFait = fait ? document.getElementById('r-date-fait').value : null;
+  if (fait && !dFait) return toast('Indiquez la date du rattrapage.', 'error');
+  const b = document.getElementById('btn-reprise'); b.disabled = true;
+  const { error } = await sb.rpc('saisir_absence_rattrapage', { p_salarie: sal, p_date: date, p_heures: heures,
+    p_creneau: document.getElementById('r-creneau').value, p_prevu: document.getElementById('r-prevu').value,
+    p_commentaire: document.getElementById('r-comm').value, p_date_rattrapage: dFait,
+    p_detail: fait ? document.getElementById('r-detail').value : null });
+  b.disabled = false;
+  if (error) return toast('Erreur : ' + error.message, 'error');
+  nbRepris++;
+  toast('Absence enregistrée.');
+  // on garde la salariée sélectionnée pour enchaîner la saisie
+  ['r-date', 'r-heures', 'r-creneau', 'r-prevu', 'r-date-fait', 'r-detail', 'r-comm'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('r-fait').checked = false;
+  document.getElementById('r-zone-fait').classList.add('hidden');
+  document.getElementById('r-compte').textContent = `${nbRepris} absence${nbRepris > 1 ? 's' : ''} saisie${nbRepris > 1 ? 's' : ''} depuis l'ouverture de la page.`;
+  charger();
+});
+
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN') setTimeout(init, 0); });
+init();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('rh-sw.js').catch(() => {});
+</script>
+</body>
+</html>
